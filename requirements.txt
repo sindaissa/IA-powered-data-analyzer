@@ -1,0 +1,51 @@
+# =============================================================================
+# AI-Powered Data Analyzer — Python Dependencies
+# =============================================================================
+
+# --- Web framework ---
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+
+# --- Database ---
+sqlalchemy==2.0.30
+psycopg2-binary==2.9.9
+alembic==1.13.1
+
+# --- Neo4j ---
+neo4j==5.19.0
+
+# --- Qdrant ---
+qdrant-client==1.9.1
+
+# --- LangChain / LangGraph ---
+langchain==0.2.3
+langchain-community==0.2.3
+langchain-anthropic==0.1.15
+langgraph==0.1.1
+
+# --- Data processing ---
+pandas==2.2.2
+numpy==1.26.4
+
+# --- HTTP ---
+requests==2.32.2
+httpx==0.27.0
+
+# --- Environment ---
+python-dotenv==1.0.1
+
+# --- Embeddings ---
+sentence-transformers==3.0.1
+
+# --- Frontend (MVP) ---
+streamlit==1.35.0
+
+# --- PDF ---
+pypdf==4.2.0
+pdfplumber==0.11.4
+
+# --- Utilities ---
+pydantic==2.7.1
+pydantic-settings==2.3.0
+loguru==0.7.2
+tqdm==4.66.4

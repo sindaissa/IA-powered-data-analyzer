@@ -1,0 +1,54 @@
+Documentation Metier - Base de Donnees Olist E-Commerce
+
+1. Definitions des tables
+
+- orders : table centrale contenant toutes les commandes passees par les clients. Chaque ligne represente une commande unique.
+- customers : les clients de la marketplace. Un client est identifie par customer_unique_id (identifiant permanent). customer_id change a chaque commande.
+- order_items : le detail de chaque article dans une commande. Une commande peut contenir plusieurs articles de differents vendeurs.
+- products : le catalogue de produits avec leurs caracteristiques physiques (poids, dimensions) et leur categorie.
+- sellers : les vendeurs tiers inscrits sur la marketplace Olist.
+- order_reviews : les avis laisses par les clients apres livraison. Note de 1 (mauvais) a 5 (excellent).
+- order_payments : les paiements associes a chaque commande. Une commande peut avoir plusieurs lignes de paiement.
+- category_translation : table de correspondance entre le nom de categorie en portugais et en anglais.
+- geolocation : correspondance entre les codes postaux bresiliens et les coordonnees GPS (latitude, longitude).
+- weather_cities : les 20 principales villes bresiliennes avec leurs coordonnees.
+- weather_daily : releves meteo quotidiens (temperature, precipitations, vent) pour chaque ville.
+- economic_indicators : les 5 indicateurs macroeconomiques suivis (PIB, inflation, chomage, taux de change, population).
+- economic_data : les valeurs annuelles de chaque indicateur economique (2015-2023).
+
+2. Definitions des colonnes importantes
+
+- order_status : statut de la commande. Valeurs possibles : created, approved, processing, shipped, delivered, canceled, unavailable.
+- review_score : note de satisfaction du client, de 1 a 5. Le score moyen global est d'environ 4.1 sur 5.
+- price : prix unitaire de l'article en BRL (Real Bresilien).
+- freight_value : cout de livraison facture au client pour un article specifique.
+- payment_type : moyen de paiement utilise. Valeurs : credit_card, boleto, voucher, debit_card.
+- payment_installments : nombre de mensualites. 0 signifie paiement comptant.
+- product_category_name : nom de la categorie du produit en portugais. Utiliser category_translation pour obtenir le nom en anglais.
+
+3. Formules et regles metier
+
+- Chiffre d'affaires (CA) = SUM(price + freight_value) sur les commandes dont order_status = 'delivered'.
+- Delai de livraison = order_delivered_customer_date - order_purchase_timestamp, exprime en jours.
+- Seules les commandes avec order_status = 'delivered' generent du revenu. Les commandes annulees (canceled) ne comptent pas.
+- Le panier moyen = chiffre d'affaires total / nombre de commandes livrees.
+- Taux de satisfaction = pourcentage de commandes avec review_score >= 4.
+- Notes 1-2 : commandes problematiques (retard, produit non conforme).
+- Notes 4-5 : commandes satisfaisantes (environ 75% du total).
+
+4. Glossaire
+
+- Marketplace : plateforme mettant en relation des vendeurs tiers et des acheteurs.
+- Boleto : moyen de paiement bresilien, bon imprimable payable en banque ou loterie.
+- BRL : Real Bresilien, monnaie officielle du Bresil.
+- NPS : Net Promoter Score, indicateur de satisfaction client base sur les avis.
+- Estado : division administrative du Bresil, equivalent d'une region ou departement.
+- FK (Foreign Key) : cle etrangere, colonne qui fait le lien entre deux tables.
+
+5. Jointures principales pour l'analyse
+
+- Chiffre d'affaires : orders JOIN order_items sur order_id.
+- CA par categorie : order_items JOIN products JOIN category_translation.
+- CA par region : orders JOIN customers JOIN order_items.
+- Satisfaction par categorie : order_reviews JOIN orders JOIN order_items JOIN products.
+- Performance vendeur : order_items JOIN sellers JOIN orders.

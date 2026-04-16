@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI-Powered Data Analyzer · Talan</title>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  :root {
+    --blue:    #005baa;
+    --blue2:   #1a75c4;
+    --olive:   #8a9b1a;
+    --pink:    #d4006a;
+    --bg:      #f4f6f9;
+    --sidebar: #0a1628;
+    --card:    #ffffff;
+    --border:  #e2e8f0;
+    --text:    #1e293b;
+    --muted:   #64748b;
+    --success: #059669;
+    --warning: #d97706;
+    --error:   #dc2626;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;}
+  #root{display:flex;height:100vh;}
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar{width:5px;height:5px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px;}
+
+  /* ── SIDEBAR ── */
+  .sidebar{width:240px;min-width:240px;background:var(--sidebar);display:flex;flex-direction:column;overflow:hidden;}
+  .sidebar-logo{padding:20px 20px 16px;border-bottom:1px solid rgba(255,255,255,.08);}
+  .talan-svg{display:block;width:110px;height:auto;}
+  .sidebar-platform{font-size:11px;color:rgba(255,255,255,.4);margin-top:8px;letter-spacing:.3px;}
+  .sidebar-nav{flex:1;padding:16px 10px;overflow-y:auto;}
+  .nav-section{font-size:9.5px;font-weight:700;color:rgba(255,255,255,.25);letter-spacing:1.2px;text-transform:uppercase;padding:10px 10px 6px;}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;color:rgba(255,255,255,.55);font-size:13px;font-weight:500;transition:all .15s;margin-bottom:2px;border:none;background:none;width:100%;text-align:left;}
+  .nav-item:hover{background:rgba(255,255,255,.07);color:rgba(255,255,255,.9);}
+  .nav-item.active{background:rgba(0,91,170,.35);color:#fff;font-weight:600;}
+  .nav-item.active .nav-dot{background:var(--blue2);}
+  .nav-icon{font-size:16px;flex-shrink:0;}
+  .sidebar-status{padding:14px 16px;border-top:1px solid rgba(255,255,255,.08);}
+  .status-badge{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:8px;font-size:11.5px;font-weight:600;}
+  .status-badge.ok{background:rgba(5,150,105,.15);color:#34d399;}
+  .status-badge.idle{background:rgba(255,255,255,.05);color:rgba(255,255,255,.4);}
+  .status-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+  .status-dot.ok{background:#34d399;box-shadow:0 0 6px #34d399;}
+  .status-dot.idle{background:rgba(255,255,255,.2);}
+  .health-btn{width:100%;margin-top:8px;padding:8px;border-radius:7px;border:1px solid rgba(255,255,255,.1);background:transparent;color:rgba(255,255,255,.5);font-size:11px;cursor:pointer;transition:all .15s;}
+  .health-btn:hover{background:rgba(255,255,255,.08);color:rgba(255,255,255,.8);}
+
+  /* ── MAIN ── */
+  .main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+  .topbar{height:52px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 28px;flex-shrink:0;}
+  .topbar-left{display:flex;align-items:center;gap:12px;}
+  .topbar-page{font-size:15px;font-weight:700;color:var(--text);}
+  .topbar-sub{font-size:12px;color:var(--muted);}
+  .topbar-right{display:flex;align-items:center;gap:10px;}
+  .chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:12px;font-size:11px;font-weight:600;background:#eff6ff;color:var(--blue);border:1px solid #bfdbfe;}
+  .content{flex:1;overflow-y:auto;padding:24px 28px;}
+
+  /* ── CARDS ── */
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px 22px;box-shadow:0 1px 3px rgba(0,0,0,.05);}
+  .card-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:4px;}
+  .card-sub{font-size:12px;color:var(--muted);}
+
+  /* ── TABS ── */
+  .tabs{display:flex;gap:4px;background:#f1f5f9;border-radius:10px;padding:4px;margin-bottom:20px;}
+  .tab{flex:1;padding:8px 12px;border-radius:7px;border:none;background:transparent;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:6px;}
+  .tab.active{background:#fff;color:var(--blue);box-shadow:0 1px 4px rgba(0,0,0,.08);}
+  .tab:hover:not(.active){color:var(--text);}
+
+  /* ── FORM ── */
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .form-group{display:flex;flex-direction:column;gap:5px;}
+  .form-group.full{grid-column:1/-1;}
+  label{font-size:11.5px;font-weight:600;color:#374151;}
+  input,select{padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;color:var(--text);background:#fff;outline:none;transition:border .15s;font-family:inherit;}
+  input:focus,select:focus{border-color:var(--blue);}
+  input[type=password]{letter-spacing:2px;}
+  input[type=password]::placeholder{letter-spacing:0;}
+
+  /* ── BUTTONS ── */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .15s;font-family:inherit;}
+  .btn-primary{background:var(--blue);color:#fff;}
+  .btn-primary:hover{background:var(--blue2);}
+  .btn-primary:disabled{background:#93c5fd;cursor:not-allowed;}
+  .btn-outline{background:transparent;color:var(--blue);border:1.5px solid var(--blue);}
+  .btn-outline:hover{background:#eff6ff;}
+  .btn-full{width:100%;}
+  .btn-sm{padding:6px 12px;font-size:12px;}
+
+  /* ── UPLOAD ZONE ── */
+  .upload-zone{border:2px dashed var(--border);border-radius:12px;padding:36px;text-align:center;background:#fafbff;cursor:pointer;transition:all .2s;}
+  .upload-zone:hover,.upload-zone.drag{border-color:var(--blue);background:#eff6ff;}
+  .upload-zone .uz-icon{font-size:36px;margin-bottom:10px;}
+  .upload-zone .uz-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:4px;}
+  .upload-zone .uz-sub{font-size:12px;color:var(--muted);}
+  .uz-types{display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap;}
+
+  /* ── FILE LIST ── */
+  .file-list{display:flex;flex-direction:column;gap:8px;margin-top:14px;}
+  .file-item{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#f8fafc;border:1px solid var(--border);border-radius:8px;}
+  .file-icon{font-size:18px;}
+  .file-name{flex:1;font-size:12.5px;font-weight:600;color:var(--text);}
+  .file-size{font-size:11px;color:var(--muted);}
+  .file-remove{background:none;border:none;cursor:pointer;color:#94a3b8;font-size:16px;padding:2px 6px;border-radius:4px;}
+  .file-remove:hover{background:#fee2e2;color:var(--error);}
+
+  /* ── METRICS ── */
+  .metrics-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0;}
+  .metric-card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px 16px;text-align:center;}
+  .metric-val{font-size:26px;font-weight:800;color:var(--blue);}
+  .metric-lbl{font-size:11px;color:var(--muted);margin-top:2px;}
+
+  /* ── ALERT ── */
+  .alert{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:9px;font-size:12.5px;margin-bottom:14px;}
+  .alert-success{background:#f0fdf4;border:1px solid #86efac;color:#065f46;}
+  .alert-error{background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;}
+  .alert-warning{background:#fffbeb;border:1px solid #fde68a;color:#92400e;}
+  .alert-info{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;}
+
+  /* ── PROGRESS ── */
+  .progress-wrap{background:#e2e8f0;border-radius:4px;height:6px;overflow:hidden;margin:8px 0;}
+  .progress-bar{height:100%;background:linear-gradient(90deg,var(--blue),var(--blue2));border-radius:4px;transition:width .4s ease;}
+
+  /* ── CHAT ── */
+  .chat-wrap{display:flex;flex-direction:column;height:100%;}
+  .chat-messages{flex:1;overflow-y:auto;padding:16px 0;display:flex;flex-direction:column;gap:14px;}
+  .msg{display:flex;gap:12px;align-items:flex-start;max-width:85%;}
+  .msg.user{align-self:flex-end;flex-direction:row-reverse;}
+  .msg-avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+  .msg-avatar.ai{background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff;}
+  .msg-avatar.user{background:linear-gradient(135deg,var(--olive),#a3b320);color:#fff;}
+  .msg-bubble{padding:12px 16px;border-radius:14px;font-size:13px;line-height:1.6;}
+  .msg-bubble.ai{background:#fff;border:1px solid var(--border);border-top-left-radius:4px;color:var(--text);}
+  .msg-bubble.user{background:var(--blue);color:#fff;border-top-right-radius:4px;}
+  .sql-block{margin-top:10px;background:#0f172a;border-radius:8px;overflow:hidden;}
+  .sql-header{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;background:#1e293b;}
+  .sql-label{font-size:10.5px;font-weight:700;color:#64748b;letter-spacing:.5px;}
+  .sql-copy{background:none;border:none;color:#64748b;cursor:pointer;font-size:11px;padding:2px 6px;border-radius:4px;}
+  .sql-copy:hover{background:#334155;color:#e2e8f0;}
+  .sql-code{padding:12px;font-family:'Consolas','Monaco',monospace;font-size:11.5px;color:#e2e8f0;white-space:pre-wrap;overflow-x:auto;line-height:1.6;}
+  .chat-input-area{padding:16px 0 0;border-top:1px solid var(--border);}
+  .chat-input-row{display:flex;gap:10px;align-items:flex-end;}
+  .chat-input{flex:1;padding:12px 16px;border:1.5px solid var(--border);border-radius:12px;font-size:13.5px;font-family:inherit;resize:none;outline:none;max-height:120px;line-height:1.5;}
+  .chat-input:focus{border-color:var(--blue);}
+  .send-btn{width:44px;height:44px;border-radius:10px;background:var(--blue);border:none;color:#fff;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;}
+  .send-btn:hover{background:var(--blue2);}
+  .send-btn:disabled{background:#93c5fd;cursor:not-allowed;}
+  .examples{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px;}
+  .example-pill{padding:6px 12px;background:#fff;border:1px solid var(--border);border-radius:16px;font-size:11.5px;color:var(--muted);cursor:pointer;transition:all .15s;font-family:inherit;}
+  .example-pill:hover{border-color:var(--blue);color:var(--blue);background:#eff6ff;}
+
+  /* ── SPINNER ── */
+  .spin{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;}
+  .spin.dark{border-color:rgba(0,91,170,.2);border-top-color:var(--blue);}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ── THINKING ── */
+  .thinking{display:flex;gap:4px;align-items:center;padding:14px 16px;}
+  .thinking span{width:8px;height:8px;border-radius:50%;background:#cbd5e1;animation:bounce .9s infinite;}
+  .thinking span:nth-child(2){animation-delay:.15s;}
+  .thinking span:nth-child(3){animation-delay:.3s;}
+  @keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-8px)}}
+
+  /* ── WELCOME ── */
+  .welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;text-align:center;gap:10px;}
+  .welcome-icon{width:64px;height:64px;background:linear-gradient(135deg,#eff6ff,#dbeafe);border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:32px;margin-bottom:6px;}
+  .welcome h3{font-size:17px;font-weight:700;color:var(--text);}
+  .welcome p{font-size:13px;color:var(--muted);max-width:360px;line-height:1.6;}
+
+  /* ── DB TYPE SELECTOR ── */
+  .db-types{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;}
+  .db-type-btn{padding:12px 8px;border:1.5px solid var(--border);border-radius:10px;background:#fff;cursor:pointer;text-align:center;transition:all .15s;font-family:inherit;}
+  .db-type-btn:hover{border-color:var(--blue);background:#eff6ff;}
+  .db-type-btn.selected{border-color:var(--blue);background:#eff6ff;}
+  .db-type-btn .dbi{font-size:22px;margin-bottom:5px;}
+  .db-type-btn .dbn{font-size:11px;font-weight:700;color:var(--text);}
+
+  /* ── DIVIDER ── */
+  .divider{height:1px;background:var(--border);margin:18px 0;}
+
+  /* ── TABLES DETECTED ── */
+  .tables-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+  .table-badge{padding:4px 10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;font-size:11px;font-weight:600;color:var(--blue);font-family:monospace;}
+
+  /* ── TOP ACCENT ── */
+  .top-accent{height:3px;background:linear-gradient(90deg, var(--blue) 0%, var(--olive) 50%, var(--pink) 100%);}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useRef, useEffect, useCallback } = React;
+const API = "http://localhost:8001";
+
+/* ── Logo Talan SVG ── */
+const TalanLogo = () => (
+  <svg className="talan-svg" viewBox="0 0 220 70" xmlns="http://www.w3.org/2000/svg">
+    <text x="0" y="52" fontFamily="Arial Black, Arial" fontWeight="900" fontSize="58" letterSpacing="-2">
+      <tspan fill="#005baa">T</tspan>
+      <tspan fill="#8a9b1a">A</tspan>
+      <tspan fill="#d4006a">L</tspan>
+      <tspan fill="#005baa">A</tspan>
+      <tspan fill="#8a9b1a">N</tspan>
+    </text>
+  </svg>
+);
+
+/* ── Helpers ── */
+const fmtSize = b => b > 1048576 ? (b/1048576).toFixed(1)+' MB' : (b/1024).toFixed(0)+' KB';
+const fileIcon = n => {
+  const e = n.split('.').pop().toLowerCase();
+  return {csv:'📊',xlsx:'📗',xls:'📗',json:'📋',pdf:'📕',txt:'📄',md:'📝'}[e] || '📁';
+};
+
+/* ── Alert component ── */
+const Alert = ({type='info', children}) => (
+  <div className={`alert alert-${type}`}>
+    <span>{type==='success'?'✓':type==='error'?'✗':type==='warning'?'⚠':'ℹ'}</span>
+    <div>{children}</div>
+  </div>
+);
+
+/* ── Upload Zone ── */
+const UploadZone = ({accept, multiple, onFiles, types}) => {
+  const [drag, setDrag] = useState(false);
+  const ref = useRef();
+  const handle = files => { if(files.length) onFiles(Array.from(files)); };
+  return (
+    <div
+      className={`upload-zone${drag?' drag':''}`}
+      onDragOver={e=>{e.preventDefault();setDrag(true);}}
+      onDragLeave={()=>setDrag(false)}
+      onDrop={e=>{e.preventDefault();setDrag(false);handle(e.dataTransfer.files);}}
+      onClick={()=>ref.current.click()}
+    >
+      <input ref={ref} type="file" accept={accept} multiple={multiple} style={{display:'none'}}
+        onChange={e=>handle(e.target.files)}/>
+      <div className="uz-icon">☁️</div>
+      <div className="uz-title">Glisser & déposer ou cliquer</div>
+      <div className="uz-sub">Taille max : 50 MB par fichier</div>
+      <div className="uz-types">{types.map(t=><span key={t} className="chip">{t}</span>)}</div>
+    </div>
+  );
+};
+
+/* ══════════════════════════════════ TAB DB ══════════════════════════════════ */
+const TabDB = ({onPipelineDone}) => {
+  const [dbType, setDbType] = useState('postgresql');
+  const [form, setForm] = useState({host:'localhost',port:'5433',database:'',user:'',password:''});
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState(null);
+  const set = k => e => setForm(f=>({...f,[k]:e.target.value}));
+
+  const dbTypes = [
+    {id:'postgresql', icon:'🐘', label:'PostgreSQL', port:'5432'},
+    {id:'mysql',      icon:'🐬', label:'MySQL',      port:'3306'},
+    {id:'sqlite',     icon:'🪶', label:'SQLite',     port:'0'},
+    {id:'mssql',      icon:'🏢', label:'SQL Server', port:'1433'},
+  ];
+
+  const connect = async () => {
+    if(!form.database){ setError('Nom de la base requis'); return; }
+    setLoading(true); setError(null); setResult(null);
+    try {
+      const r = await fetch(`${API}/api/connect-db`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({db_type:dbType,...form,port:parseInt(form.port)}),
+      });
+      if(!r.ok) { const d=await r.json(); throw new Error(d.detail||'Erreur serveur'); }
+      const data = await r.json();
+      setResult(data);
+      onPipelineDone(data);
+    } catch(e) { setError(e.message); }
+    finally { setLoading(false); }
+  };
+
+  return (
+    <div>
+      <div className="card" style={{marginBottom:16}}>
+        <div className="card-title">Type de base de données</div>
+        <div className="card-sub" style={{marginBottom:14}}>Connexion universelle via SQLAlchemy</div>
+        <div className="db-types">
+          {dbTypes.map(d=>(
+            <button key={d.id} className={`db-type-btn${dbType===d.id?' selected':''}`}
+              onClick={()=>{setDbType(d.id);setForm(f=>({...f,port:d.port}));}}>
+              <div className="dbi">{d.icon}</div>
+              <div className="dbn">{d.label}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-title" style={{marginBottom:16}}>Paramètres de connexion</div>
+        <div className="form-grid">
+          {dbType !== 'sqlite' ? <>
+            <div className="form-group"><label>Hôte</label><input value={form.host} onChange={set('host')} placeholder="localhost"/></div>
+            <div className="form-group"><label>Port</label><input value={form.port} onChange={set('port')} placeholder="5432"/></div>
+            <div className="form-group"><label>Nom de la base</label><input value={form.database} onChange={set('database')} placeholder="ma_base"/></div>
+            <div className="form-group"><label>Utilisateur</label><input value={form.user} onChange={set('user')} placeholder="admin"/></div>
+            <div className="form-group full"><label>Mot de passe</label><input type="password" value={form.password} onChange={set('password')} placeholder="••••••••"/></div>
+          </> : <>
+            <div className="form-group full"><label>Chemin du fichier SQLite</label><input value={form.database} onChange={set('database')} placeholder="/chemin/vers/base.db"/></div>
+          </>}
+        </div>
+
+        {error && <Alert type="error">{error}</Alert>}
+        {result && (
+          <>
+            <Alert type="success">Pipeline terminé avec succès ! Schéma détecté, Knowledge Graph et embeddings générés.</Alert>
+            <div className="metrics-row">
+              <div className="metric-card"><div className="metric-val">{result?.neo4j?.tables||0}</div><div className="metric-lbl">Tables</div></div>
+              <div className="metric-card"><div className="metric-val">{result?.neo4j?.columns||0}</div><div className="metric-lbl">Colonnes</div></div>
+              <div className="metric-card"><div className="metric-val">{result?.neo4j?.relations||0}</div><div className="metric-lbl">Relations FK</div></div>
+              <div className="metric-card"><div className="metric-val">{result?.qdrant?.schema_count||0}</div><div className="metric-lbl">Embeddings</div></div>
+            </div>
+            {result?.tables && <div className="tables-list">{result.tables.map(t=><span key={t} className="table-badge">{t}</span>)}</div>}
+          </>
+        )}
+
+        <div style={{marginTop:18}}>
+          <button className="btn btn-primary btn-full" onClick={connect} disabled={loading}>
+            {loading ? <><span className="spin"/>Connexion et pipeline en cours...</> : <>🔌 Connecter et lancer le pipeline</>}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ══════════════════════════════ TAB FILES ════════════════════════════════ */
+const TabFiles = ({onPipelineDone}) => {
+  const [files, setFiles] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState(null);
+
+  const addFiles = fs => setFiles(prev => {
+    const names = new Set(prev.map(f=>f.name));
+    return [...prev, ...fs.filter(f=>!names.has(f.name) && f.size<=52428800)];
+  });
+  const remove = n => setFiles(f=>f.filter(x=>x.name!==n));
+
+  const upload = async () => {
+    if(!files.length) return;
+    setLoading(true); setError(null); setResult(null);
+    try {
+      const fd = new FormData();
+      files.forEach(f=>fd.append('files',f,f.name));
+      const r = await fetch(`${API}/api/upload-files`,{method:'POST',body:fd});
+      if(!r.ok){const d=await r.json();throw new Error(d.detail||'Erreur');}
+      const data=await r.json(); setResult(data); onPipelineDone(data);
+    } catch(e){setError(e.message);}
+    finally{setLoading(false);}
+  };
+
+  return (
+    <div>
+      <div className="card" style={{marginBottom:16}}>
+        <div className="card-title" style={{marginBottom:14}}>Import de fichiers de données</div>
+        <UploadZone accept=".csv,.xlsx,.xls,.json" multiple onFiles={addFiles}
+          types={['CSV','Excel (.xlsx)','JSON']}/>
+        {files.length > 0 && (
+          <div className="file-list">
+            {files.map(f=>(
+              <div key={f.name} className="file-item">
+                <span className="file-icon">{fileIcon(f.name)}</span>
+                <span className="file-name">{f.name}</span>
+                <span className="file-size">{fmtSize(f.size)}</span>
+                <button className="file-remove" onClick={()=>remove(f.name)}>✕</button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {error && <Alert type="error">{error}</Alert>}
+      {result && (
+        <div className="card" style={{marginBottom:16}}>
+          <Alert type="success">Fichiers ingérés avec succès dans PostgreSQL. Pipeline terminé.</Alert>
+          <div className="metrics-row">
+            <div className="metric-card"><div className="metric-val">{result?.neo4j?.tables||0}</div><div className="metric-lbl">Tables créées</div></div>
+            <div className="metric-card"><div className="metric-val">{result?.neo4j?.columns||0}</div><div className="metric-lbl">Colonnes</div></div>
+            <div className="metric-card"><div className="metric-val">{result?.neo4j?.relations||0}</div><div className="metric-lbl">Relations FK</div></div>
+            <div className="metric-card"><div className="metric-val">{result?.qdrant?.schema_count||0}</div><div className="metric-lbl">Embeddings</div></div>
+          </div>
+        </div>
+      )}
+
+      <button className="btn btn-primary btn-full" onClick={upload}
+        disabled={!files.length||loading}>
+        {loading ? <><span className="spin"/>Upload et pipeline en cours...</> : <>📤 Lancer le pipeline ({files.length} fichier{files.length>1?'s':''})</>}
+      </button>
+    </div>
+  );
+};
+
+/* ══════════════════════════════ TAB DOCS ════════════════════════════════ */
+const TabDocs = () => {
+  const [docs, setDocs] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState(null);
+
+  const addDocs = fs => setDocs(prev=>{
+    const names=new Set(prev.map(f=>f.name));
+    return [...prev,...fs.filter(f=>!names.has(f.name))];
+  });
+
+  const vectorize = async () => {
+    if(!docs.length) return;
+    setLoading(true); setError(null); setResult(null);
+    try {
+      const fd=new FormData();
+      docs.forEach(f=>fd.append('docs',f,f.name));
+      const r=await fetch(`${API}/api/upload-docs`,{method:'POST',body:fd});
+      if(!r.ok){const d=await r.json();throw new Error(d.detail||'Erreur');}
+      const data=await r.json(); setResult(data);
+    } catch(e){setError(e.message);}
+    finally{setLoading(false);}
+  };
+
+  return (
+    <div>
+      <div className="card" style={{marginBottom:16}}>
+        <div className="card-title" style={{marginBottom:4}}>Documentation métier</div>
+        <div className="card-sub" style={{marginBottom:14}}>Enrichissez le contexte du LLM avec vos documents internes (guides, manuels, rapports…)</div>
+        <UploadZone accept=".pdf,.txt,.md" multiple onFiles={addDocs}
+          types={['PDF','TXT','Markdown']}/>
+        {docs.length > 0 && (
+          <div className="file-list">
+            {docs.map(f=>(
+              <div key={f.name} className="file-item">
+                <span className="file-icon">{fileIcon(f.name)}</span>
+                <span className="file-name">{f.name}</span>
+                <span className="file-size">{fmtSize(f.size)}</span>
+                <button className="file-remove" onClick={()=>setDocs(d=>d.filter(x=>x.name!==f.name))}>✕</button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {error && <Alert type="error">{error}</Alert>}
+      {result && (
+        <Alert type="success">
+          {result.files_processed} document(s) vectorisé(s) — <strong>{result.chunks_vectorized}</strong> chunks stockés dans Qdrant (collection <code>business_docs</code>).
+        </Alert>
+      )}
+
+      <div className="card" style={{background:'#f8fafc',borderStyle:'dashed'}}>
+        <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:8}}>
+          <span style={{fontSize:20}}>🧠</span>
+          <div className="card-title">Comment fonctionne la vectorisation ?</div>
+        </div>
+        <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+          {['PDF / TXT','→ Extraction texte','→ Chunks ~500 mots','→ Embeddings 768D','→ Qdrant search'].map(s=>(
+            <span key={s} className="chip" style={{fontSize:11}}>{s}</span>
+          ))}
+        </div>
+      </div>
+
+      <div style={{marginTop:16}}>
+        <button className="btn btn-primary btn-full" onClick={vectorize}
+          disabled={!docs.length||loading}>
+          {loading ? <><span className="spin"/>Vectorisation en cours...</> : <>🧠 Vectoriser la documentation ({docs.length} fichier{docs.length>1?'s':''})</>}
+        </button>
+      </div>
+    </div>
+  );
+};
+
+/* ══════════════════════════════════ PAGE DATA ════════════════════════════ */
+const PageData = ({onPipelineDone}) => {
+  const [tab, setTab] = useState(0);
+  const tabs = [
+    {icon:'🗄️', label:'Base de données'},
+    {icon:'📁', label:'Fichiers'},
+    {icon:'📚', label:'Documentation'},
+  ];
+  return (
+    <div>
+      <div style={{marginBottom:20}}>
+        <h2 style={{fontSize:18,fontWeight:800,color:'var(--text)',marginBottom:4}}>Connexion à la source de données</h2>
+        <p style={{fontSize:13,color:'var(--muted)'}}>Connectez une base de données relationnelle, uploadez des fichiers ou ajoutez de la documentation métier.</p>
+      </div>
+      <div className="tabs">
+        {tabs.map((t,i)=>(
+          <button key={i} className={`tab${tab===i?' active':''}`} onClick={()=>setTab(i)}>
+            {t.icon} {t.label}
+          </button>
+        ))}
+      </div>
+      {tab===0 && <TabDB onPipelineDone={onPipelineDone}/>}
+      {tab===1 && <TabFiles onPipelineDone={onPipelineDone}/>}
+      {tab===2 && <TabDocs/>}
+    </div>
+  );
+};
+
+/* ══════════════════════════════════ PAGE CHAT ════════════════════════════ */
+const PageChat = ({pipelineReady}) => {
+  const [messages, setMessages] = useState([]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const bottomRef = useRef();
+  const textRef = useRef();
+
+  const examples = [
+    'Combien de commandes au total ?',
+    'Quel est le chiffre d\'affaires ?',
+    'Top 10 catégories par ventes ?',
+    'Distribution des notes clients ?',
+    'Indicateurs économiques récents ?',
+  ];
+
+  useEffect(()=>{ bottomRef.current?.scrollIntoView({behavior:'smooth'}); },[messages]);
+
+  const send = async (q) => {
+    const question = (q||input).trim();
+    if(!question||loading) return;
+    setInput('');
+    setMessages(m=>[...m,{role:'user',content:question}]);
+    setLoading(true);
+    try {
+      const r = await fetch(`${API}/api/chat`,{
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({question}),
+      });
+      if(!r.ok) throw new Error('Erreur serveur');
+      const data = await r.json();
+      setMessages(m=>[...m,{role:'ai',content:data.answer,sql:data.sql_query}]);
+    } catch(e) {
+      setMessages(m=>[...m,{role:'ai',content:'❌ '+e.message}]);
+    }
+    finally{setLoading(false);}
+  };
+
+  const onKey = e => { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();} };
+
+  return (
+    <div className="chat-wrap" style={{height:'calc(100vh - 52px - 48px - 24px)'}}>
+      {messages.length===0 && (
+        <div className="welcome">
+          <div className="welcome-icon">💬</div>
+          <h3>Posez vos questions en langage naturel</h3>
+          <p>Le moteur analyse vos données avec la recherche sémantique Qdrant, le Knowledge Graph Neo4j et SQL dynamique.</p>
+          {!pipelineReady && <Alert type="warning">Aucune donnée connectée. Allez dans <strong>Source de données</strong> pour commencer.</Alert>}
+        </div>
+      )}
+
+      <div className="chat-messages">
+        {messages.map((m,i)=>(
+          <div key={i} className={`msg ${m.role}`}>
+            <div className={`msg-avatar ${m.role}`}>{m.role==='ai'?'🤖':'👤'}</div>
+            <div className={`msg-bubble ${m.role}`}>
+              {m.content}
+              {m.sql && (
+                <div className="sql-block">
+                  <div className="sql-header">
+                    <span className="sql-label">SQL EXÉCUTÉ</span>
+                    <button className="sql-copy" onClick={()=>navigator.clipboard.writeText(m.sql)}>⎘ Copier</button>
+                  </div>
+                  <pre className="sql-code">{m.sql}</pre>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+        {loading && (
+          <div className="msg" style={{alignSelf:'flex-start'}}>
+            <div className="msg-avatar ai">🤖</div>
+            <div className="msg-bubble ai"><div className="thinking"><span/><span/><span/></div></div>
+          </div>
+        )}
+        <div ref={bottomRef}/>
+      </div>
+
+      <div className="chat-input-area">
+        <div className="examples">
+          {examples.map(e=>(
+            <button key={e} className="example-pill" onClick={()=>send(e)}>{e}</button>
+          ))}
+        </div>
+        <div className="chat-input-row">
+          <textarea
+            ref={textRef}
+            className="chat-input"
+            rows={1}
+            value={input}
+            onChange={e=>setInput(e.target.value)}
+            onKeyDown={onKey}
+            placeholder="Posez votre question sur les données..."
+          />
+          <button className="send-btn" onClick={()=>send()} disabled={!input.trim()||loading}>
+            {loading ? <span className="spin"/> : '↑'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ══════════════════════════════════ PAGE SCHEMA ════════════════════════════ */
+const PageSchema = ({pipelineInfo}) => {
+  if(!pipelineInfo?.tables) return (
+    <div className="welcome">
+      <div className="welcome-icon">🔍</div>
+      <h3>Schéma non disponible</h3>
+      <p>Connectez d'abord une source de données pour voir le schéma détecté.</p>
+    </div>
+  );
+  return (
+    <div>
+      <div style={{marginBottom:20}}>
+        <h2 style={{fontSize:18,fontWeight:800,marginBottom:4}}>Schéma détecté</h2>
+        <p style={{fontSize:13,color:'var(--muted)'}}>Tables, colonnes et relations extraites via SQLAlchemy Inspector.</p>
+      </div>
+      <div className="metrics-row">
+        <div className="metric-card"><div className="metric-val">{pipelineInfo?.neo4j?.tables||0}</div><div className="metric-lbl">Tables</div></div>
+        <div className="metric-card"><div className="metric-val">{pipelineInfo?.neo4j?.columns||0}</div><div className="metric-lbl">Colonnes</div></div>
+        <div className="metric-card"><div className="metric-val">{pipelineInfo?.neo4j?.relations||0}</div><div className="metric-lbl">Relations FK</div></div>
+        <div className="metric-card"><div className="metric-val">{pipelineInfo?.qdrant?.schema_count||0}</div><div className="metric-lbl">Embeddings</div></div>
+      </div>
+      <div className="card">
+        <div className="card-title" style={{marginBottom:10}}>Tables détectées</div>
+        <div className="tables-list">
+          {pipelineInfo.tables.map(t=><span key={t} className="table-badge">{t}</span>)}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ══════════════════════════════════ APP ════════════════════════════════ */
+const App = () => {
+  const [page, setPage] = useState('data');
+  const [pipelineInfo, setPipelineInfo] = useState(null);
+  const [health, setHealth] = useState(null);
+  const [checkingHealth, setCheckingHealth] = useState(false);
+
+  const checkHealth = async () => {
+    setCheckingHealth(true);
+    try {
+      const r = await fetch(`${API}/api/health`,{signal:AbortSignal.timeout(5000)});
+      setHealth(await r.json());
+    } catch { setHealth({api:'error'}); }
+    finally { setCheckingHealth(false); }
+  };
+
+  const navItems = [
+    {id:'data',    icon:'🔌', label:'Source de données'},
+    {id:'chat',    icon:'💬', label:'Chat IA'},
+    {id:'schema',  icon:'🔍', label:'Schéma détecté'},
+  ];
+
+  const pageTitle = {
+    data:   'Source de données',
+    chat:   'Chat IA',
+    schema: 'Schéma détecté',
+  }[page];
+
+  const allOk = health && Object.values(health).every(v=>v==='ok');
+
+  return (
+    <div style={{display:'flex',height:'100vh',flexDirection:'column'}}>
+      <div className="top-accent"/>
+      <div style={{display:'flex',flex:1,overflow:'hidden'}}>
+
+        {/* SIDEBAR */}
+        <div className="sidebar">
+          <div className="sidebar-logo">
+            <TalanLogo/>
+            <div className="sidebar-platform">AI-Powered Data Analyzer</div>
+          </div>
+
+          <div className="sidebar-nav">
+            <div className="nav-section">Application</div>
+            {navItems.map(n=>(
+              <button key={n.id} className={`nav-item${page===n.id?' active':''}`}
+                onClick={()=>setPage(n.id)}>
+                <span className="nav-icon">{n.icon}</span>
+                {n.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="sidebar-status">
+            <div className={`status-badge ${pipelineInfo?'ok':'idle'}`}>
+              <div className={`status-dot ${pipelineInfo?'ok':'idle'}`}/>
+              {pipelineInfo ? 'Pipeline actif' : 'Aucune donnée'}
+            </div>
+            {pipelineInfo?.tables && (
+              <div style={{marginTop:8,padding:'6px 12px'}}>
+                <div style={{fontSize:10.5,color:'rgba(255,255,255,.3)',marginBottom:4}}>Tables détectées</div>
+                {pipelineInfo.tables.slice(0,4).map(t=>(
+                  <div key={t} style={{fontSize:11,color:'rgba(255,255,255,.5)',padding:'2px 0'}}>· {t}</div>
+                ))}
+                {pipelineInfo.tables.length>4 && (
+                  <div style={{fontSize:10.5,color:'rgba(255,255,255,.3)',marginTop:3}}>+{pipelineInfo.tables.length-4} autres</div>
+                )}
+              </div>
+            )}
+            {health && (
+              <div style={{marginTop:8,padding:'4px 12px'}}>
+                {Object.entries(health).map(([k,v])=>(
+                  <div key={k} style={{fontSize:11,color:v==='ok'?'#34d399':'#f87171',display:'flex',alignItems:'center',gap:6,padding:'2px 0'}}>
+                    <span style={{fontSize:8}}>●</span>{k}: {v}
+                  </div>
+                ))}
+              </div>
+            )}
+            <button className="health-btn" onClick={checkHealth} disabled={checkingHealth}>
+              {checkingHealth ? '⟳ Vérification...' : '⚡ Vérifier les services'}
+            </button>
+          </div>
+        </div>
+
+        {/* MAIN */}
+        <div className="main">
+          <div className="topbar">
+            <div className="topbar-left">
+              <div className="topbar-page">{pageTitle}</div>
+              <div className="topbar-sub">AI-Powered Data Analyzer</div>
+            </div>
+            <div className="topbar-right">
+              {pipelineInfo && <span className="chip">✓ Pipeline actif</span>}
+              <span className="chip" style={{background:'#f0fdf4',color:'#059669',borderColor:'#86efac'}}>
+                GPT-4o Azure
+              </span>
+              <span className="chip" style={{background:'#f5f3ff',color:'#6d28d9',borderColor:'#c4b5fd'}}>
+                Qdrant
+              </span>
+            </div>
+          </div>
+
+          <div className="content">
+            {page==='data'   && <PageData onPipelineDone={info=>{ setPipelineInfo(info); }}/>}
+            {page==='chat'   && <PageChat pipelineReady={!!pipelineInfo}/>}
+            {page==='schema' && <PageSchema pipelineInfo={pipelineInfo}/>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

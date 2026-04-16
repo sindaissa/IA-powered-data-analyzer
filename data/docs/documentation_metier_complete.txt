@@ -1,0 +1,199 @@
+Documentation Metier Complete - Base de Donnees Olist E-Commerce
+AI-Powered Data Analyzer - Talan | PFE 2025-2026
+
+=== 1. PRESENTATION GENERALE ===
+
+La base olist_db contient les donnees d'une marketplace bresilienne (Olist) enrichies avec des donnees meteorologiques et des indicateurs economiques du Bresil. Elle couvre la periode 2016-2018 avec pres de 100 000 commandes. Les donnees proviennent de trois sources : Olist E-Commerce (Kaggle), Open-Meteo (API meteo historique), et la Banque Mondiale (indicateurs macroeconomiques).
+
+La marketplace Olist est une plateforme bresilienne qui met en relation des vendeurs tiers et des acheteurs. Les vendeurs publient leurs produits sur Olist et quand un client passe commande, le vendeur est notifie et expedie le produit directement au client. Olist gere la logistique et le paiement.
+
+=== 2. DEFINITIONS DETAILLEES DES TABLES ===
+
+--- Table orders ---
+Table centrale contenant toutes les commandes passees par les clients. Chaque ligne represente une commande unique identifiee par order_id. Une commande peut contenir plusieurs articles (voir order_items) et plusieurs paiements (voir order_payments). Le cycle de vie d'une commande est : created -> approved -> processing -> shipped -> delivered. Une commande peut aussi etre annulee (canceled) ou indisponible (unavailable).
+
+Colonnes de la table orders :
+- order_id : identifiant unique de la commande au format UUID. C'est la cle primaire.
+- customer_id : identifiant du client pour cette commande. Cle etrangere vers la table customers. Attention : un meme client physique peut avoir plusieurs customer_id differents.
+- order_status : statut actuel de la commande. Les valeurs possibles sont created, approved, processing, shipped, delivered, canceled, unavailable. Seules les commandes avec le statut delivered sont considerees comme reussies et generent du revenu.
+- order_purchase_timestamp : date et heure exacte a laquelle le client a passe la commande. C'est le point de depart pour calculer le delai de livraison.
+- order_approved_at : date et heure a laquelle le paiement a ete approuve par le systeme.
+- order_delivered_carrier_date : date a laquelle le colis a ete remis au transporteur par le vendeur.
+- order_delivered_customer_date : date a laquelle le client a effectivement recu le colis. C'est le point d'arrivee pour calculer le delai de livraison.
+- order_estimated_delivery_date : date de livraison estimee communiquee au client lors de la commande. Utile pour mesurer si la livraison est en avance ou en retard.
+
+--- Table customers ---
+Les clients de la marketplace. Un client physique est identifie de maniere unique par customer_unique_id, mais il peut avoir plusieurs customer_id differents car un nouveau customer_id est genere a chaque commande. Pour compter le nombre de clients uniques, il faut utiliser customer_unique_id et non customer_id.
+
+Colonnes de la table customers :
+- customer_id : identifiant du client par commande. Cle primaire. Attention : ce n'est pas un identifiant unique par personne.
+- customer_unique_id : identifiant reel et permanent du client. Utiliser cette colonne pour identifier les clients multi-commandes et calculer le taux de retention.
+- customer_zip_code_prefix : les 5 premiers chiffres du code postal du client. Permet de faire le lien avec la table geolocation.
+- customer_city : nom de la ville du client.
+- customer_state : code de l'etat bresilien du client (ex: SP pour Sao Paulo, RJ pour Rio de Janeiro, MG pour Minas Gerais). Le Bresil compte 27 etats.
+
+--- Table order_items ---
+Contient le detail de chaque article dans une commande. Une commande peut avoir N articles provenant de vendeurs differents. C'est la table principale pour calculer le chiffre d'affaires car elle contient les colonnes price et freight_value.
+
+Colonnes de la table order_items :
+- order_id : identifiant de la commande. Cle etrangere vers orders.
+- order_item_id : numero sequentiel de l'article dans la commande (1, 2, 3...). Le premier article est 1.
+- product_id : identifiant du produit commande. Cle etrangere vers products.
+- seller_id : identifiant du vendeur qui fournit cet article. Cle etrangere vers sellers.
+- shipping_limit_date : date limite a laquelle le vendeur doit expedier le colis.
+- price : prix unitaire de l'article en BRL (Real Bresilien). Ne comprend pas les frais de livraison.
+- freight_value : cout de livraison pour cet article en BRL. Le cout total d'un article pour le client est price + freight_value.
+
+--- Table products ---
+Le catalogue de 32 951 produits avec leurs caracteristiques physiques et leur categorie. Les dimensions et le poids influencent les frais de livraison.
+
+Colonnes de la table products :
+- product_id : identifiant unique du produit. Cle primaire.
+- product_category_name : nom de la categorie du produit en portugais. Pour obtenir le nom en anglais, joindre avec category_translation.
+- product_name_lenght : longueur du nom du produit en nombre de caracteres.
+- product_description_lenght : longueur de la description du produit en nombre de caracteres.
+- product_photos_qty : nombre de photos du produit. Plus de photos peut influencer les ventes.
+- product_weight_g : poids du produit en grammes. Influence le cout de livraison.
+- product_length_cm : longueur du produit en centimetres.
+- product_height_cm : hauteur du produit en centimetres.
+- product_width_cm : largeur du produit en centimetres.
+
+--- Table sellers ---
+Les vendeurs tiers inscrits sur la marketplace Olist. Il y a 3 095 vendeurs repartis sur tout le territoire bresilien. La localisation du vendeur impacte directement les delais et couts de livraison.
+
+Colonnes de la table sellers :
+- seller_id : identifiant unique du vendeur. Cle primaire.
+- seller_zip_code_prefix : code postal du vendeur.
+- seller_city : ville du vendeur.
+- seller_state : etat bresilien du vendeur.
+
+--- Table order_reviews ---
+Avis laisses par les clients apres livraison. La note va de 1 a 5 etoiles. Le commentaire est optionnel et redigee en portugais. Le score moyen global est d'environ 4.1 sur 5. Environ 75% des commandes recoivent une note de 4 ou 5.
+
+Colonnes de la table order_reviews :
+- review_id : identifiant unique de l'avis. Cle primaire.
+- order_id : identifiant de la commande. Cle etrangere vers orders.
+- review_score : note de satisfaction de 1 (tres mauvais) a 5 (excellent). Notes 1-2 indiquent des commandes problematiques (retard, produit non conforme, colis endommage). Notes 4-5 indiquent des commandes satisfaisantes.
+- review_comment_title : titre du commentaire laisse par le client. Optionnel.
+- review_comment_message : corps du commentaire. Optionnel. Texte en portugais.
+- review_creation_date : date a laquelle le client a soumis l'avis.
+- review_answer_timestamp : date a laquelle le vendeur ou la plateforme a repondu a l'avis.
+
+--- Table order_payments ---
+Les paiements associes a chaque commande. Une commande peut avoir plusieurs lignes de paiement si le client utilise plusieurs moyens de paiement (par exemple carte de credit + voucher).
+
+Colonnes de la table order_payments :
+- order_id : identifiant de la commande. Cle etrangere vers orders.
+- payment_sequential : numero d'ordre du paiement pour cette commande (1, 2, 3...). Si une commande a 2 paiements, le premier est 1, le second est 2.
+- payment_type : moyen de paiement utilise. Les valeurs possibles sont credit_card (carte de credit, ~74% des commandes), boleto (bon bancaire bresilien, ~19%), voucher (bon de reduction/remboursement, ~5%), debit_card (carte de debit, ~2%).
+- payment_installments : nombre de mensualites pour le paiement. 0 signifie paiement comptant. Les bresiliens utilisent frequemment le paiement en plusieurs fois.
+- payment_value : montant paye en BRL pour cette ligne de paiement.
+
+--- Table category_translation ---
+Table de correspondance entre les noms de categories de produits en portugais et en anglais. Necessaire car les categories dans la table products sont en portugais.
+
+--- Table geolocation ---
+Table de correspondance entre les codes postaux bresiliens et les coordonnees GPS (latitude, longitude). Contient environ 1 million de points couvrant tout le territoire bresilien. Utile pour les analyses geographiques et le calcul de distances.
+
+--- Table weather_cities ---
+Les 20 principales villes bresiliennes avec leurs coordonnees GPS. Source : API Open-Meteo.
+
+--- Table weather_daily ---
+Releves meteorologiques quotidiens pour chaque ville. Contient la temperature maximale, minimale, moyenne, les precipitations totales et la vitesse maximale du vent. Permet de croiser les donnees meteo avec les ventes pour analyser l'impact de la meteo sur le commerce.
+
+--- Table economic_indicators ---
+Les 5 indicateurs macroeconomiques suivis : PIB (NY.GDP.MKTP.CD, en USD courants), Inflation (FP.CPI.TOTL.ZG, en % annuel), Taux de chomage (SL.UEM.TOTL.ZS, en % population active), Taux de change (PA.NUS.FCRF, BRL/USD), Population (SP.POP.TOTL, en habitants). Source : Banque Mondiale.
+
+--- Table economic_data ---
+Les valeurs annuelles de chaque indicateur economique de 2015 a 2023. Permet d'analyser l'evolution de l'economie bresilienne et de croiser avec les donnees de ventes.
+
+=== 3. FORMULES ET REGLES METIER ===
+
+Chiffre d'affaires (CA) :
+Le chiffre d'affaires total se calcule comme SUM(price + freight_value) sur les commandes dont order_status est egal a 'delivered'. Les commandes annulees (canceled), en cours (processing) ou non livrees ne sont pas comptees. La formule SQL est : SELECT SUM(oi.price + oi.freight_value) FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.order_status = 'delivered'.
+
+Delai de livraison :
+Le delai de livraison se calcule en jours comme la difference entre order_delivered_customer_date et order_purchase_timestamp. Un delai negatif n'est pas possible. Si order_delivered_customer_date est NULL, la commande n'a pas encore ete livree.
+
+Panier moyen :
+Le panier moyen est le chiffre d'affaires total divise par le nombre total de commandes livrees. Cela donne le montant moyen depense par commande.
+
+Taux de satisfaction :
+Le taux de satisfaction est le pourcentage de commandes ayant recu une note (review_score) superieure ou egale a 4 par rapport au nombre total de commandes ayant recu un avis. Score moyen global : environ 4.1/5.
+
+Nombre de clients uniques :
+Pour compter les clients uniques, utiliser COUNT(DISTINCT customer_unique_id) et non COUNT(customer_id), car un meme client peut avoir plusieurs customer_id.
+
+Taux de retention :
+Le taux de retention mesure le pourcentage de clients ayant passe plus d'une commande. Se calcule en comptant les customer_unique_id ayant plus d'un customer_id distinct.
+
+Performance vendeur :
+La performance d'un vendeur se mesure par le nombre de commandes traitees, le chiffre d'affaires genere, le score moyen des avis, et le delai moyen de livraison.
+
+Impact de la livraison sur la satisfaction :
+Les retards de livraison (order_delivered_customer_date > order_estimated_delivery_date) sont fortement correles avec les mauvaises notes (review_score 1-2). Les livraisons en avance sont correlees avec les bonnes notes (4-5).
+
+=== 4. RELATIONS ENTRE TABLES ===
+
+Le schema suit un modele en etoile avec la table orders comme fait central. Voici les jointures principales :
+
+- orders vers customers : jointure sur customer_id. Chaque commande appartient a un client.
+- order_items vers orders : jointure sur order_id. Chaque article appartient a une commande.
+- order_items vers products : jointure sur product_id. Chaque article correspond a un produit du catalogue.
+- order_items vers sellers : jointure sur seller_id. Chaque article est fourni par un vendeur.
+- order_reviews vers orders : jointure sur order_id. Chaque avis concerne une commande.
+- order_payments vers orders : jointure sur order_id. Chaque paiement est lie a une commande.
+- products vers category_translation : jointure sur product_category_name. Permet d'obtenir le nom de la categorie en anglais.
+- weather_daily vers weather_cities : jointure sur city_id. Chaque releve meteo correspond a une ville.
+- economic_data vers economic_indicators : jointure sur indicator_id. Chaque valeur correspond a un indicateur.
+
+Jointures complexes pour les analyses courantes :
+- Chiffre d'affaires par categorie : order_items JOIN products ON product_id JOIN category_translation ON product_category_name.
+- Chiffre d'affaires par region : orders JOIN customers ON customer_id JOIN order_items ON order_id.
+- Satisfaction par categorie : order_reviews JOIN orders ON order_id JOIN order_items ON order_id JOIN products ON product_id.
+- Performance vendeur : order_items JOIN sellers ON seller_id JOIN orders ON order_id.
+- Correlation meteo-ventes : weather_cities JOIN weather_daily ON city_id JOIN customers ON customer_city = city_name JOIN orders ON customer_id.
+
+=== 5. GLOSSAIRE COMPLET ===
+
+- Marketplace : plateforme en ligne mettant en relation des vendeurs tiers et des acheteurs. Olist est une marketplace bresilienne.
+- Boleto : moyen de paiement typiquement bresilien. C'est un bon imprimable que le client peut payer en banque, en bureau de poste, ou en loterie. Delai de validation de 1-3 jours ouvrables.
+- Credit card (carte de credit) : moyen de paiement le plus utilise sur Olist, representant environ 74% des commandes. Permet le paiement en plusieurs mensualites (installments).
+- Voucher : bon de reduction ou de remboursement. Peut etre combine avec un autre moyen de paiement.
+- BRL : Real Bresilien, monnaie officielle du Bresil. Tous les montants dans la base sont en BRL.
+- USD : Dollar americain. Le PIB et certains indicateurs economiques sont exprimes en USD.
+- NPS (Net Promoter Score) : indicateur de satisfaction client. Se calcule a partir des notes de review.
+- Estado : division administrative du Bresil, equivalent d'une region ou d'un departement en France. Le Bresil compte 27 estados (26 etats + 1 district federal).
+- IBGE : Institut Bresilien de Geographie et Statistique. Source des codes postaux.
+- FK (Foreign Key) : cle etrangere, colonne dans une table qui reference la cle primaire d'une autre table. Permet de joindre les tables entre elles.
+- PK (Primary Key) : cle primaire, colonne qui identifie de maniere unique chaque ligne d'une table.
+- UUID : identifiant universel unique, format utilise pour les order_id et product_id.
+- PIB (GDP) : Produit Interieur Brut, mesure la richesse produite par un pays. Exprime en USD courants dans notre base.
+- Inflation : hausse generale des prix. Mesuree en pourcentage annuel.
+- Taux de chomage : pourcentage de la population active sans emploi.
+
+=== 6. EXEMPLES DE QUESTIONS METIER ===
+
+Questions sur les ventes :
+- Quel est le chiffre d'affaires total des commandes livrees ?
+- Quelles sont les 10 categories de produits les plus vendues ?
+- Quel est le panier moyen par commande ?
+- Quelle est l'evolution mensuelle du chiffre d'affaires ?
+- Quel est le top 10 des etats bresiliens par volume de commandes ?
+
+Questions sur la satisfaction :
+- Quelle est la distribution des notes de satisfaction (1 a 5) ?
+- Quel est le score moyen de satisfaction par categorie de produit ?
+- Quel est le lien entre le delai de livraison et la note de satisfaction ?
+- Quels sont les vendeurs avec le plus d'avis negatifs (note 1-2) ?
+
+Questions sur les vendeurs :
+- Quels sont les top 10 vendeurs par chiffre d'affaires ?
+- Dans quelles villes se trouvent les meilleurs vendeurs ?
+- Quel est le delai moyen de livraison par vendeur ?
+
+Questions sur la meteo et l'economie :
+- Quelle est la temperature moyenne par ville bresilienne ?
+- Y a-t-il une correlation entre la meteo et le volume de commandes ?
+- Comment a evolue le PIB du Bresil entre 2015 et 2023 ?
+- Quel est le taux d'inflation annuel au Bresil ?

@@ -1,0 +1,26 @@
+Documentation Metier - Plateforme E-commerce
+
+1. Gestion des Commandes
+La table des commandes contient toutes les transactions effectuees par les clients.
+Chaque commande passe par plusieurs etats : creee, approuvee, expediee, livree, annulee.
+Le delai de livraison est un indicateur cle de performance.
+
+2. Satisfaction Client
+Les clients peuvent laisser un avis apres reception de leur commande.
+La note va de 1 (tres insatisfait) a 5 (tres satisfait).
+Les commentaires sont analyses pour identifier les points d'amelioration.
+
+3. Catalogue Produits
+Les produits sont organises par categories.
+Chaque produit a un poids, des dimensions, et un nombre de photos.
+Les categories les plus populaires sont analysees pour orienter la strategie commerciale.
+
+4. Paiements
+Plusieurs modes de paiement sont acceptes : carte de credit, boleto, voucher, debit.
+Un client peut utiliser plusieurs moyens de paiement pour une meme commande.
+Le montant total inclut le prix du produit et les frais de livraison.
+
+5. Vendeurs
+Les vendeurs sont repartis sur tout le territoire.
+Leur performance est mesuree par le volume de ventes et la satisfaction client.
+La localisation du vendeur impacte les delais et couts de livraison.
